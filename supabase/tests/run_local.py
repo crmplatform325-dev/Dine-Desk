@@ -43,6 +43,7 @@ cur.execute("insert into menu_items (restaurant_id,name,price) values (%s,'Beta 
 cur.execute('alter table offers disable trigger offers_gate') # fixture only: the basic plan has no offers
 cur.execute("insert into offers (restaurant_id,name,type,value,code,min_order,max_discount,usage_limit) values (%s,'W','percent',10,'WELCOME10',300,100,1)",(ra,))
 cur.execute('alter table offers enable trigger offers_gate')
+cur.execute("update subscriptions set feature_overrides='{\"offers\":true}' where restaurant_id=%s",(ra,))  # fixture: coupons need the offers feature
 cur.execute("update menu_items set price=200 where id=%s",(i1,))
 as_user(A)
 r=q("select place_order(%s,'dine_in','T01',%s::jsonb,null,null,null,null,0,null,'k1',true)::jsonb",ra,json.dumps([{'menu_item_id':str(i1),'qty':2}]))
@@ -93,7 +94,7 @@ cur.execute("reset role"); cur.execute("select count(*) from rate_events");
 # ================= Phase 10: subscriptions, limits, platform admin, support =================
 print('--- Phase 10')
 ADMIN,D='33333333-3333-3333-3333-333333333333','44444444-4444-4444-4444-444444444444'
-cur.execute("reset role"); cur.execute("delete from rate_events")
+cur.execute("reset role"); cur.execute("delete from rate_events"); cur.execute("update subscriptions set feature_overrides='{}'")
 for u,e in [(ADMIN,'admin@x.in'),(D,'d@x.in')]: cur.execute("insert into auth.users values (%s,%s,now(),'{}')",(u,e))
 def as_admin():
     cur.execute("reset role"); cur.execute("select set_config('request.jwt.claims', %s, false)",(json.dumps({'sub':ADMIN,'app_metadata':{'platform_admin':True}}),)); cur.execute("set role authenticated")
@@ -225,4 +226,28 @@ as_user(A); chk('cancelled restaurant is blocked', q(PO, ra, items), 'not active
 chk('browser users cannot call the webhook handler', q("select gateway_apply_event('e9','subscription.activated','{}'::jsonb)"), 'permission denied')
 as_user(None); chk('anon cannot call the webhook handler', q("select gateway_apply_event('e9','subscription.activated','{}'::jsonb)"), 'permission denied')
 as_user(A); chk('payment events are not readable by restaurants', q("select count(*) from payment_events"), 0)
+
+# ---- Phase 10b: preview_order and the coupon plan gate
+print('--- Phase 10b')
+cur.execute("reset role"); cur.execute("update subscriptions set status='active', billing_source='complimentary', current_period_end=null, feature_overrides='{\"offers\":true}' where restaurant_id=%s",(ra,))
+cur.execute("update offers set usage_limit=null where restaurant_id=%s",(ra,))
+cur.execute("select count(*) from orders where restaurant_id=%s",(ra,)); n0=cur.fetchone()[0]
+PV="select preview_order(%s,%s::jsonb,%s,%s)::jsonb"
+as_user(A)
+two=json.dumps([{'menu_item_id':str(i1),'qty':2}])
+pv=q(PV,ra,two,0,None); chk('preview shows the server total', pv['total'], 420)
+pv=q(PV,ra,two,0,'WELCOME10'); chk('preview applies a coupon', (pv['discount'], pv['coupon_applied']), (40, True))
+chk('preview rejects a bad coupon', q(PV,ra,two,0,'NOPE'), 'Coupon is not valid')
+chk('preview applies owner discount', q(PV,ra,two,10,None)['discount'], 40)
+chk('preview needs items', q(PV,ra,'[]',0,None), 'Add at least one item')
+cur.execute("reset role"); cur.execute("select count(*) from orders where restaurant_id=%s",(ra,)); chk('preview creates no order', cur.fetchone()[0], n0)
+cur.execute("select count(*) from coupon_redemptions"); r0=cur.fetchone()[0]
+as_user(B); chk('other restaurant cannot preview', q(PV,ra,two,0,None), 'Not allowed')
+as_user(None); chk('anon cannot preview', q(PV,ra,two,0,None), 'permission denied')
+cur.execute("reset role"); cur.execute("update subscriptions set feature_overrides='{}' where restaurant_id=%s",(ra,))
+cur.execute("update subscription_plans set features = features || '{\"offers\":false}' where code='professional'")
+cur.execute("update subscriptions set plan_id=(select id from subscription_plans where code='basic') where restaurant_id=%s",(ra,))
+cur.execute("update offers set usage_limit=null where restaurant_id=%s",(ra,))
+as_user(A); chk('coupon cannot be redeemed without the offers feature', q("select place_order(%s,'takeaway',null,%s::jsonb,null,null,null,null,0,'WELCOME10',null,false)",ra,two), 'not included in your plan')
+chk('orders without a coupon still work', 'order_no' in q("select place_order(%s,'takeaway',null,%s::jsonb,null,null,null,null,0,null,null,false)::jsonb",ra,two), True)
 print('Phase 10 checks finished')

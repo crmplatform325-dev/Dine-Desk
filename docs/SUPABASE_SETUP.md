@@ -1,6 +1,6 @@
 # Supabase setup (Phase 9A)
 
-1. Create a Supabase project. In the SQL editor run, in order: `supabase/migrations/001_schema.sql`, `002_security.sql`, `003_onboarding.sql`, `004_functions.sql`, `005_live_support.sql`, `006_subscriptions.sql`.
+1. Create a Supabase project. In the SQL editor run, in order: `supabase/migrations/001_schema.sql`, `002_security.sql`, `003_onboarding.sql`, `004_functions.sql`, `005_live_support.sql`, `006_subscriptions.sql`, `007_grants.sql`, `008_pos_preview.sql`.
 2. Authentication > Providers: keep Email on and **Confirm email** on. Authentication > URL configuration: add your site URL and `…/auth.html` as redirect URLs.
 3. Copy the project URL and **anon** key into `js/config.js`. Never copy the service-role key into any file in this folder.
 4. Serve the folder (`npx serve .`), open `auth.html`, register, verify the email, sign in and complete onboarding.
@@ -40,3 +40,9 @@ Guest flow: staff press a table's "start guest ordering" button, which shows a Q
 - **Support tickets, announcements, `my_subscription()`** for the owner's plan page and the staff banner.
 - **Razorpay preparation:** `payment_events`, plan id columns, `gateway_apply_event()` (service role only) and `supabase/functions/razorpay-webhook`. Inactive until you deploy it. **Paying is not built:** there is no checkout, so upgrades are recorded by the platform team ("paid offline" or "complimentary") and clearly labelled that way.
 - New sign-ups use the plan marked "default for sign-ups" (Basic at first) and its table limit. If you un-mark every plan, sign-ups pause.
+
+## Phase 10b: live offers and staff ordering
+- `008_pos_preview.sql` adds `preview_order` (real totals before sending: prices, GST, coupon, round-off, nothing saved) and makes coupon redemption need the plan's "offers" feature.
+- `live-offers.html` (owner): create, switch on or off and delete percent or flat coupons with dates, minimum bill, maximum discount, usage limit and eligible items.
+- `live-pos.html` (owner, cashier, waiter): dishes with sizes and add-ons, table, customer, delivery address, cooking note, discount % (owner and cashier only), coupon code, server-calculated totals, send to kitchen, and a manual payment record with invoice number. The browser sends ids and quantities only.
+- Not applied by the server yet: buy-one-get-one and automatic happy-hour offers, bill splitting, editing an order after sending.

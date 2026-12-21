@@ -61,7 +61,7 @@ $('out').onclick = signOut;
   me = await requireRole(['owner', 'cashier', 'waiter']);
   $('who').textContent = `${me.name} (${me.role})`;
   planBanner(me);
-  if (me.role === 'owner') $('who').insertAdjacentHTML('afterend', '<a class="btn" href="billing.html">Plan and billing</a>');
+  $('who').insertAdjacentHTML('afterend', '<a class="btn" href="live-pos.html">New order</a>' + (me.role === 'owner' ? '<a class="btn" href="live-offers.html">Offers</a><a class="btn" href="billing.html">Plan and billing</a>' : ''));
   await load();
   listen(me.id, ['orders', 'customer_requests', 'kitchen_tickets', 'notifications'], (t, e) => {
     if (t === 'notifications' && e.eventType === 'INSERT') toast(e.new.body);

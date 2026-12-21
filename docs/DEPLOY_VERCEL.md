@@ -39,7 +39,8 @@ Manual checks, in this order:
 6. **Suspension.** Suspend with a reason. Confirm the owner cannot undo it from their screen. Reactivate.
 7. **Announcements.** Publish one for "Trial accounts". It appears on that restaurant's staff screen and can be dismissed.
 8. **Isolation.** With two restaurants, confirm neither can see the other's tickets or orders, and that a non-admin opening `/admin` sees errors and no data.
-9. **Headers.** Open the site, then the browser console. There should be no content-security-policy errors. If one appears, tell me which file it names.
+9. **Offers and ordering.** On a Premium (or Professional) restaurant open `Offers` and create a coupon, for example `WELCOME10`, 10 percent, minimum bill 300. Open `New order`, add dishes, enter the code and press Apply: the discount and total come from the server. Send the order, then record a manual payment and note the invoice number. On a Basic restaurant, creating the coupon should be refused with "not included in your plan".
+10. **Headers.** Open the site, then the browser console. There should be no content-security-policy errors. If one appears, tell me which file it names.
 
 ## 5. Demo vs live
 - **Live (Supabase):** sign-in, onboarding, `live-staff`, `live-kitchen`, `live-order`, `billing`, `admin`.
