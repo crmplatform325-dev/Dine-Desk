@@ -1,0 +1,10 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Website · DineDesk</title><link rel="stylesheet" href="css/styles.css"></head>
+<body class="plain"><header><a href="index.html">Dashboard</a><b class="grow">Website</b><a href="site.html" target="_blank">View website</a></header><main>
+<form id="form" class="card form">
+<label>Restaurant name<input name="name" required></label><label>Tagline<input name="tagline"></label><label>About<textarea name="about" rows="4"></textarea></label>
+<label>Brand colour<input name="colour" type="color"></label><label>WhatsApp and phone, with country code<input name="phone" pattern="[0-9]{10,15}" required></label><label>Address<input name="address"></label>
+<label>Google Maps link<input name="maps" type="url"></label><label>Instagram link<input name="instagram" type="url"></label><label>Facebook link<input name="facebook" type="url"></label>
+<label>Logo<input type="file" name="logo" accept="image/*"></label><label>Cover image<input type="file" name="cover" accept="image/*"></label><label>Gallery, up to 4 photos (replaces current)<input type="file" name="gallery" accept="image/*" multiple></label>
+<div class="row"><button class="btn primary">Save website</button><button class="btn" type="button" id="clear">Remove all images</button></div>
+</form></main><div id="toast" role="status"></div>
+<script src="js/ui.js"></script><script src="js/site-data.js"></script><script src="js/website.js"></script></body></html>
