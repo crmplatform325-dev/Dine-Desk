@@ -71,8 +71,8 @@ chk('anon cannot call internal helper', q("select hit('x',1,1)"), 'permission de
 as_user(A); tok=q("select open_table_session(t.id) from restaurant_tables t where code='T02' and restaurant_id=%s",ra)
 as_user(None)
 chk('guest order with token', q("select place_public_order('alpha','T02',%s,%s::jsonb,'less spicy','g1')::jsonb->>'total'",tok,json.dumps([{'menu_item_id':str(i1),'qty':1}])), '210')
-chk('wrong token rejected', q("select place_public_order('alpha','T02','nope',%s::jsonb,null,null)",json.dumps([{'menu_item_id':str(i1),'qty':1}])), 'open your table')
-chk('wrong table rejected', q("select place_public_order('alpha','T03',%s,%s::jsonb,null,null)",tok,json.dumps([{'menu_item_id':str(i1),'qty':1}])), 'open your table')
+chk('wrong token rejected', q("select place_public_order('alpha','T02','nope',%s::jsonb,null,null)",json.dumps([{'menu_item_id':str(i1),'qty':1}])), 'Choose your table')
+chk('wrong table rejected', q("select place_public_order('alpha','T03',%s,%s::jsonb,null,null)",tok,json.dumps([{'menu_item_id':str(i1),'qty':1}])), 'Choose your table')
 out=[q("select place_public_order('alpha','T02',%s,%s::jsonb,null,null)",tok,json.dumps([{'menu_item_id':str(i1),'qty':1}])) for _ in range(7)]
 chk('rate limit after 6 orders/min', str(out[-1]), 'Too many requests')
 okv('guest request', q("select create_customer_request('alpha','T02',%s,'bill')",tok))
@@ -251,3 +251,34 @@ cur.execute("update offers set usage_limit=null where restaurant_id=%s",(ra,))
 as_user(A); chk('coupon cannot be redeemed without the offers feature', q("select place_order(%s,'takeaway',null,%s::jsonb,null,null,null,null,0,'WELCOME10',null,false)",ra,two), 'not included in your plan')
 chk('orders without a coupon still work', 'order_no' in q("select place_order(%s,'takeaway',null,%s::jsonb,null,null,null,null,0,null,null,false)::jsonb",ra,two), True)
 print('Phase 10 checks finished')
+
+# ---- 009: permanent QR and team
+print('--- 009')
+cur.execute("reset role"); cur.execute("select slug from restaurants where id=%s",(ra,)); sl=cur.fetchone()[0]
+cur.execute("alter table restaurant_tables disable trigger tables_gate"); cur.execute("insert into restaurant_tables (restaurant_id,code,seats) values (%s,'T09',4)",(ra,)); cur.execute("alter table restaurant_tables enable trigger tables_gate")
+cur.execute("select qr_key from restaurant_tables where restaurant_id=%s and code='T09'",(ra,)); key=cur.fetchone()[0]
+SO="select session_orders(%s,'T09',%s)::text"
+as_user(None); chk('permanent QR works for a guest', q(SO,sl,key), '[]')
+chk('wrong key rejected', q(SO,sl,'bad'), 'Choose your table')
+cur.execute("reset role"); cur.execute("update table_sessions set expires_at=now() - interval '1 minute' where via_qr")
+as_user(None); chk('same QR works after expiry', q(SO,sl,key), '[]')
+C='99999999-9999-9999-9999-999999999999'
+cur.execute("reset role"); cur.execute("insert into auth.users values (%s,'zz@x.in',now(),'{}')",(C,))
+cur.execute("update subscriptions set feature_overrides='{}', limit_overrides='{\"max_members\":5}' where restaurant_id=%s",(ra,))
+as_user(A); q("select invite_member('zz@x.in','waiter')"); chk('owner adds and lists staff', q("select list_team()::text"), 'zz@x.in')
+cur.execute("reset role"); cur.execute("select id from restaurant_members where user_id=%s",(C,)); mid=cur.fetchone()[0]
+as_user(B); chk('other owner cannot edit', q("select update_member(%s,'cashier',true)",mid), 'Not allowed')
+as_user(C); chk('staff cannot list team', q("select list_team()::text"), '[]')
+
+# ---- 010: one QR per restaurant
+print('--- 010')
+cur.execute("reset role"); cur.execute("select qr_key from restaurants where id=%s",(ra,)); rk=cur.fetchone()[0]
+D1,D2=rk+':'+'a'*20, rk+':'+'b'*20
+as_user(None)
+chk('tables list is public', q("select public_tables(%s)::text",sl), 'T01')
+items=json.dumps([{'menu_item_id':str(i1),'qty':1}])
+chk('guest orders with restaurant QR + chosen table', 'order_no' in q("select place_public_order(%s,'T01',%s,%s::jsonb,null,'qr10a')::jsonb",sl,D1,items), True)
+chk('same phone sees its order', q("select session_orders(%s,'T01',%s)::text",sl,D1), 'order_no')
+chk('another phone at same table sees nothing', q("select session_orders(%s,'T01',%s)::text",sl,D2), '[]')
+chk('bad key rejected', q("select session_orders(%s,'T01',%s)::text",sl,'x'*10+':'+'a'*20), 'Choose your table')
+chk('short device id rejected', q("select session_orders(%s,'T01',%s)::text",sl,rk+':abc'), 'Choose your table')

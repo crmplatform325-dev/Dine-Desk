@@ -7,7 +7,12 @@ async function requireRole(allowed) {
   const m = await myRole();
   if (!m) stop('onboarding.html', 'Onboarding');
   if (!allowed.includes(m.role)) stop(HOME[m.role], 'Wrong role');
+  brandHeader(m.name, m.logo_url);
   return m;
+}
+function brandHeader(name, logo) {
+  const h = document.querySelector('header .grow');
+  if (h) h.innerHTML = (logo ? `<img class="logo" src="${esc(logo)}" alt="">` : '') + esc(name);
 }
 // Platform admins are marked on the server (app_metadata). getUser() asks the server, so a stale token cannot fake it.
 async function requirePlatformAdmin() {

@@ -1,15 +1,21 @@
-const P = new URLSearchParams(location.search), slug = P.get('r') || '', table = (P.get('table') || '').toUpperCase(), token = P.get('s') || '';
-let menu, cart = [];
+const P = new URLSearchParams(location.search), slug = P.get('r') || '', key = P.get('s') || '';
+let menu, cart = [], table = (P.get('table') || '').toUpperCase(), tableNames = [];
+const shared = !!key && !table, device = (() => { try { let d = localStorage.getItem('dd_dev'); if (!d) { d = crypto.randomUUID().replace(/-/g, ''); localStorage.setItem('dd_dev', d); } return d; } catch { return Math.random().toString(16).slice(2) + Date.now().toString(16) + Math.random().toString(16).slice(2); } })();
+const token = shared ? `${key}:${device}` : key, can = () => !!(table && token);
 const price = i => i.offer_price > 0 && +i.offer_price < +i.price ? +i.offer_price : +i.price;
-const can = !!(table && token);
-$('where').textContent = can ? `Table ${table}` : 'Browsing only. Ask the staff to start ordering for your table.';
-$('help').innerHTML = can ? ['waiter:Call waiter', 'water:Water', 'bill:Request bill'].map(x => `<button class="btn" data-r="${x.split(':')[0]}">${x.split(':')[1]}</button>`).join('') : '';
-$('place').hidden = !can;
+function gate() {
+  $('where').innerHTML = shared ? `<label>Your table <select id="tbl"><option value="">Choose your table to order</option>${tableNames.map(c => `<option ${c === table ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>` : can() ? `Table ${esc(table)}` : 'Browsing only. Scan the QR code on your table to order.';
+  $('help').innerHTML = can() ? ['waiter:Call waiter', 'water:Water', 'bill:Request bill'].map(x => `<button class="btn" data-r="${x.split(':')[0]}">${x.split(':')[1]}</button>`).join('') : '';
+  $('place').hidden = !can();
+  if (menu) drawMenu();
+  track();
+}
+$('where').onchange = e => { table = e.target.value; gate(); };
 const run = async fn => { try { await fn(); } catch (e) { toast(e.message); } };
 function drawMenu() {
   $('menu').innerHTML = menu.categories.map(c => {
     const items = menu.items.filter(i => i.category_id === c.id);
-    return items.length ? `<h2>${esc(c.name)}</h2>${items.map(i => `<article class="card dish">${i.image_url ? `<img src="${esc(i.image_url)}" alt="">` : ''}<div><b>${i.veg ? '🟢' : '🔴'} ${esc(i.name)}</b> ${i.spicy ? '🌶️' : ''}<br><small>${[i.bestseller && 'Bestseller', i.recommended && 'Recommended', i.special && 'Today’s special'].filter(Boolean).join(', ')}</small><p>${esc(i.description || '')}${i.combo ? ` Includes ${esc(i.combo)}.` : ''}</p>${i.allergens ? `<small>Allergens: ${esc(i.allergens)}</small><br>` : ''}${price(i) < +i.price ? `<s>${money(i.price)}</s> ` : ''}<b>${money(price(i))}</b></div><button class="btn" data-id="${i.id}" ${can ? '' : 'disabled'}>Add</button></article>`).join('')}` : '';
+    return items.length ? `<h2>${esc(c.name)}</h2>${items.map(i => `<article class="card dish">${i.image_url ? `<img src="${esc(i.image_url)}" alt="">` : ''}<div><b>${i.veg ? '🟢' : '🔴'} ${esc(i.name)}</b> ${i.spicy ? '🌶️' : ''}<br><small>${[i.bestseller && 'Bestseller', i.recommended && 'Recommended', i.special && 'Today’s special'].filter(Boolean).join(', ')}</small><p>${esc(i.description || '')}${i.combo ? ` Includes ${esc(i.combo)}.` : ''}</p>${i.allergens ? `<small>Allergens: ${esc(i.allergens)}</small><br>` : ''}${price(i) < +i.price ? `<s>${money(i.price)}</s> ` : ''}<b>${money(price(i))}</b></div><button class="btn" data-id="${i.id}" ${can() ? '' : 'disabled'}>Add</button></article>`).join('')}` : '';
   }).join('');
 }
 function drawCart() {
@@ -42,7 +48,7 @@ $('place').onclick = () => run(async () => {
 });
 $('help').onclick = e => { const t = e.target.dataset.r; if (t) run(async () => { await api.guestRequest(slug, table, token, t); toast('Staff have been told'); }); };
 async function track() {
-  if (!can) return;
+  if (!can()) return;
   const list = await rpc('session_orders', { p_slug: slug, p_table: table, p_token: token }).catch(() => []);
   $('track').innerHTML = list.map(o => `<p>${esc(o.order_no)}: ${o.paid ? 'Paid' : esc(o.status)} ${o.paid && !o.reviewed ? `<button class="btn" data-fb="${o.id}">Give feedback</button>` : ''}</p>`).join('') || '<p class="note">No orders yet.</p>';
 }
@@ -58,5 +64,7 @@ run(async () => {
   menu = await api.menu(slug);
   if (!menu) return $('where').textContent = 'Restaurant not found.';
   document.title = menu.restaurant.name;
-  drawMenu(); drawCart(); track(); setInterval(track, 10000);
+  brandHeader(menu.restaurant.name, menu.restaurant.logo_url);
+  if (shared) tableNames = await rpc('public_tables', { p_slug: slug }).catch(() => []);
+  drawMenu(); drawCart(); gate(); setInterval(track, 10000);
 });

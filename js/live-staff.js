@@ -7,7 +7,7 @@ async function load() {
   const [orders, reqs, tables] = await Promise.all([
     q(sb.from('orders').select('id,order_no,status,type,total,note,restaurant_tables(code),order_items(name,quantity),payments(id,amount,method)').eq('restaurant_id', me.id).neq('status', 'cancelled').gte('created_at', since).order('created_at', { ascending: false }).limit(50)),
     q(sb.from('customer_requests').select('id,type,restaurant_tables(code)').eq('restaurant_id', me.id).eq('status', 'open')),
-    q(sb.from('restaurant_tables').select('id,code').eq('restaurant_id', me.id).order('code'))]).catch(e => (toast(e.message), [[], [], []]));
+    q(sb.from('restaurant_tables').select('id,code,qr_key').eq('restaurant_id', me.id).order('code'))]).catch(e => (toast(e.message), [[], [], []]));
   $('reqs').innerHTML = reqs.map(r => `<p>${esc(r.restaurant_tables?.code)}: ${esc(r.type)} <button class="btn" data-a="done" data-id="${r.id}">Done</button></p>`).join('') || '<p class="note">No requests.</p>';
   $('orders').innerHTML = orders.map(o => {
     const paid = (o.payments || []).reduce((n, p) => n + +p.amount, 0), due = +o.total - paid;
@@ -17,7 +17,7 @@ async function load() {
       ${cashier && !paid ? `<button class="btn" data-a="cancel" data-id="${o.id}">Cancel</button>` : ''}
       ${owner ? (o.payments || []).map(p => `<button class="btn" data-a="refund" data-id="${p.id}" data-max="${p.amount}">Refund ${LBL[p.method]} ${money(p.amount)}</button>`).join('') : ''}</p></article>`;
   }).join('') || '<p class="note">No orders yet.</p>';
-  $('tables').innerHTML = tables.map(t => `<button class="btn" data-a="session" data-id="${t.id}" data-code="${esc(t.code)}">${esc(t.code)}: start guest ordering</button>`).join('');
+  $('tables').innerHTML = '<button class="btn" data-a="qr">Show ordering QR code</button>';
   if (owner) loadMenu();
 }
 async function loadMenu() {
@@ -37,13 +37,13 @@ document.addEventListener('click', e => {
   if (a === 'refund') { const amt = +prompt(`Refund amount, up to ${b.dataset.max}`, b.dataset.max), why = prompt('Reason for refund')?.trim(); if (amt > 0 && why) act(() => api.refund(id, amt, why)); }
   if (a === 'avail') act(() => q(sb.from('menu_items').update({ available: b.dataset.on !== 'true' }).eq('id', id)));
   if (a === 'del' && confirm('Delete this item?')) act(() => q(sb.from('menu_items').delete().eq('id', id)));
-  if (a === 'session') act(async () => {
-    const token = await api.openSession(id), url = new URL(`live-order.html?r=${me.slug}&table=${encodeURIComponent(b.dataset.code)}&s=${token}`, location.href).href;
-    $('dlg').innerHTML = `<h2>Table ${esc(b.dataset.code)}</h2><p>Show this code to the guest. It works for 3 hours.</p><div id="qr"></div><p><a href="${esc(url)}" target="_blank">Open ordering page</a></p><form method="dialog"><button class="btn">Close</button></form>`;
+  if (a === 'qr') {
+    $('dlg').innerHTML = `<h2>${esc(me.name)}</h2><p>One code for every table. Guests choose their table after scanning.</p><div id="qr"></div><p><a href="${esc(orderUrl())}" target="_blank">Open ordering page</a></p><form method="dialog"><button class="btn">Close</button></form>`;
     $('dlg').showModal();
-    if (window.QRCode) new QRCode($('qr'), { text: url, width: 200, height: 200 });
-  });
+    if (window.QRCode) new QRCode($('qr'), { text: orderUrl(), width: 200, height: 200 });
+  }
 });
+const orderUrl = () => new URL(`live-order.html?r=${me.slug}&s=${me.qr_key}`, location.href).href;
 $('menuForm').onsubmit = e => {
   e.preventDefault();
   const v = Object.fromEntries(new FormData(e.target)), f = e.target;
@@ -59,9 +59,9 @@ $('menuForm').onsubmit = e => {
 $('out').onclick = signOut;
 (async () => {
   me = await requireRole(['owner', 'cashier', 'waiter']);
-  $('who').textContent = `${me.name} (${me.role})`;
+  $('who').textContent = me.role;
   planBanner(me);
-  $('who').insertAdjacentHTML('afterend', '<a class="btn" href="live-pos.html">New order</a>' + (me.role === 'owner' ? '<a class="btn" href="live-offers.html">Offers</a><a class="btn" href="billing.html">Plan and billing</a>' : ''));
+  $('who').insertAdjacentHTML('afterend', '<a class="btn" href="live-pos.html">New order</a>' + (me.role === 'owner' ? '<a class="btn" href="live-qr.html">Print QR code</a><a class="btn" href="live-team.html">Team and logo</a><a class="btn" href="live-offers.html">Offers</a><a class="btn" href="billing.html">Plan and billing</a>' : ''));
   await load();
   listen(me.id, ['orders', 'customer_requests', 'kitchen_tickets', 'notifications'], (t, e) => {
     if (t === 'notifications' && e.eventType === 'INSERT') toast(e.new.body);

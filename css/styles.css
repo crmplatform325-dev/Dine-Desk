@@ -83,3 +83,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
 .msg{padding:8px 12px;border-radius:8px;margin:6px 0;border:1px solid var(--line)}.msg.platform{background:var(--bg)}.msg small{display:block;color:var(--mute)}
 dialog.wide{max-width:min(720px,96vw)}.two{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
 .form select,.form input,.form textarea{width:100%}
+.logo{width:36px;height:36px;object-fit:contain;border-radius:6px;vertical-align:middle;margin-right:8px}
+.qrgrid{display:flex;flex-wrap:wrap;gap:16px}
+.qrcard{display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px;background:#fff;color:#000;border:1px dashed #999;break-inside:avoid}
+@media print{header,#print,#toast{display:none!important}body{background:#fff}main{padding:0}}
