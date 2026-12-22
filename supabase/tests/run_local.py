@@ -282,3 +282,18 @@ chk('same phone sees its order', q("select session_orders(%s,'T01',%s)::text",sl
 chk('another phone at same table sees nothing', q("select session_orders(%s,'T01',%s)::text",sl,D2), '[]')
 chk('bad key rejected', q("select session_orders(%s,'T01',%s)::text",sl,'x'*10+':'+'a'*20), 'Choose your table')
 chk('short device id rejected', q("select session_orders(%s,'T01',%s)::text",sl,rk+':abc'), 'Choose your table')
+
+# ---- 011: bills
+print('--- 011')
+as_user(None)
+r=q("select place_public_order(%s,'T01',%s,%s::jsonb,null,'qr11a','Venkat','98765 43210')::text",sl,D1,items)
+chk('guest order with name and phone', 'order_id' in r, True)
+cur.execute("reset role"); cur.execute("select id,phone,customer_name,bill_token from orders where idempotency_key='qr11a'"); oid,ph,nm,bt=cur.fetchone()
+chk('phone cleaned and saved', (ph,nm), ('9876543210','Venkat'))
+as_user(None); chk('bad phone rejected', q("select place_public_order(%s,'T01',%s,%s::jsonb,null,'qr11b','x','123')::text",sl,D1,items), '10-digit')
+chk('public bill by token', q("select get_public_bill(%s)::text",bt), 'Venkat')
+chk('wrong token', q("select get_public_bill(%s)::text",'nope'), 'Bill not found')
+chk('cannot rate unpaid', q("select rate_bill(%s,5)::text",bt), 'once the bill is paid')
+as_user(A); q("select set_order_phone(%s,'+91 91234 56789','Sai')",oid)
+cur.execute("reset role"); cur.execute("select phone,customer_name from orders where id=%s",(oid,)); chk('staff set phone', cur.fetchone(), ('9123456789','Sai'))
+as_user(B); chk('other restaurant cannot set phone', q("select set_order_phone(%s,'9123456789')",oid), 'Not allowed')

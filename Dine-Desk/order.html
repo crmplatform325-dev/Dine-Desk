@@ -1,0 +1,14 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Menu · Spice Courtyard</title><link rel="stylesheet" href="css/styles.css"></head>
+<body class="plain diner">
+<div class="cover"><b class="logo">SC</b><h1>Spice Courtyard</h1><p id="info"></p></div>
+<main>
+<p id="where" class="card"></p>
+<div class="row" id="help"><button class="btn" data-r="Waiter">Call waiter</button><button class="btn" data-r="Water">Water</button><button class="btn" data-r="Bill">Request bill</button></div>
+<div id="offers"></div>
+<div class="row"><input id="q" type="search" placeholder="Search dishes"><label><input type="checkbox" id="veg"> Veg only</label></div>
+<nav id="cats" class="row"></nav><div id="menu"></div>
+<section class="card"><h2>Your order</h2><div id="cart"></div><textarea id="note" placeholder="Cooking instructions"></textarea><button class="btn primary" id="place">Place order</button></section>
+<section class="card"><h2>Order status</h2><div id="track"></div></section>
+</main>
+<dialog id="dlg"></dialog><div id="toast" role="status"></div>
+<script src="js/ui.js"></script><script src="js/menu-data.js"></script><script src="js/floor.js"></script><script src="js/kitchen-core.js"></script><script src="js/loyalty-core.js"></script><script src="js/site-data.js"></script><script src="js/order.js"></script></body></html>

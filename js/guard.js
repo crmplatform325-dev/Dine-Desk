@@ -8,6 +8,7 @@ async function requireRole(allowed) {
   if (!m) stop('onboarding.html', 'Onboarding');
   if (!allowed.includes(m.role)) stop(HOME[m.role], 'Wrong role');
   brandHeader(m.name, m.logo_url);
+  staffNav(m.role);
   return m;
 }
 function brandHeader(name, logo) {
@@ -24,3 +25,13 @@ async function requirePlatformAdmin() {
   return user;
 }
 const signOut = async () => { await sb.auth.signOut(); location.href = 'auth.html'; };
+
+// Page links for the team, shown under the header on every staff screen.
+function staffNav(role) {
+  const h = document.querySelector('header');
+  if (!h || document.getElementById('nav') || role === 'kitchen') return;
+  const owner = role === 'owner', pay = owner || role === 'cashier';
+  const links = [['live-staff.html', 'Orders', 1], ['live-pos.html', 'New order', 1], ['live-bills.html', 'Bills', pay], ['live-menu.html', 'Menu', owner], ['live-qr.html', 'QR code', owner], ['live-offers.html', 'Offers', owner], ['live-team.html', 'Team and logo', owner], ['billing.html', 'Plan and billing', owner]];
+  const here = location.pathname.split('/').pop() || 'live-staff.html';
+  h.insertAdjacentHTML('afterend', `<nav id="nav" class="tabs" aria-label="Pages">${links.filter(l => l[2]).map(([href, t]) => `<a href="${href}" ${href === here ? 'aria-current="page"' : ''}>${t}</a>`).join('')}</nav>`);
+}

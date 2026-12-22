@@ -1,0 +1,11 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Plan and billing · DineDesk</title><link rel="stylesheet" href="css/styles.css"></head>
+<body class="plain"><header><b class="grow">Plan and billing</b><span id="who"></span><a class="btn" href="live-staff.html">Back to staff screen</a><button class="btn" id="out">Sign out</button></header><main>
+<section class="card"><h2>Your plan</h2><div id="plan"><p class="note">Loading…</p></div></section>
+<section class="card"><h2>Usage</h2><div id="usage"></div></section>
+<section class="card"><h2>Plans</h2><p class="note">Online payment is not switched on yet. To upgrade or renew, send a request below and the DineDesk team will activate your plan. Nothing is charged by this page.</p><div class="scroll" id="plans"></div></section>
+<section class="card"><h2>Notices from DineDesk</h2><div id="notes"></div></section>
+<section class="card"><h2>Support</h2>
+<form id="ticket" class="form"><div class="two"><label>Subject<input name="subject" required minlength="3" maxlength="120"></label><label>Priority<select name="priority"><option value="normal">Normal</option><option value="high">High</option><option value="low">Low</option></select></label></div><label>Message<textarea name="body" rows="3" required maxlength="2000"></textarea></label><button class="btn primary">Send to support</button></form>
+<div id="tickets"></div></section>
+</main><dialog id="dlg" class="wide"></dialog><div id="toast" role="status"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script><script src="js/ui.js"></script><script src="js/config.js"></script><script src="js/supabase-client.js"></script><script src="js/guard.js"></script><script src="js/api.js"></script><script src="js/billing.js"></script></body></html>

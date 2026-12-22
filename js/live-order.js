@@ -43,7 +43,7 @@ $('menu').onclick = e => {
 $('cart').onclick = e => { const n = e.target.dataset.n; if (n === undefined) return; if (--cart[n].qty < 1) cart.splice(n, 1); drawCart(); };
 $('place').onclick = () => run(async () => {
   if (!cart.length) return toast('Add a dish first');
-  const r = await api.guestOrder(slug, table, token, cart, $('note').value);
+  const r = await api.guestOrder(slug, table, token, cart, $('note').value, $('gname').value, $('gphone').value);
   cart = []; $('note').value = ''; drawCart(); toast(`Order ${r.order_no} sent`); track();
 });
 $('help').onclick = e => { const t = e.target.dataset.r; if (t) run(async () => { await api.guestRequest(slug, table, token, t); toast('Staff have been told'); }); };
