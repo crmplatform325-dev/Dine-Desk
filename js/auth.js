@@ -8,7 +8,8 @@ if (!sb) { $('setup').hidden = false; forms.forEach(f => $(f).querySelector('but
 else {
   sb.auth.onAuthStateChange(ev => { if (ev === 'PASSWORD_RECOVERY') show('reset'); });
   async function route() {
-    const { data: { user } } = await sb.auth.getUser();
+    const { data: { session } } = await sb.auth.getSession();
+    const user = session?.user;
     if (!user) return;
     if (!user.email_confirmed_at) { await sb.auth.signOut(); return toast('Verify your email first. Check your inbox.'); }
     if (user.app_metadata?.platform_admin) { location.href = 'admin.html'; return; }

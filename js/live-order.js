@@ -15,7 +15,7 @@ const run = async fn => { try { await fn(); } catch (e) { toast(e.message); } };
 function drawMenu() {
   $('menu').innerHTML = menu.categories.map(c => {
     const items = menu.items.filter(i => i.category_id === c.id);
-    return items.length ? `<h2>${esc(c.name)}</h2>${items.map(i => `<article class="card dish">${i.image_url ? `<img src="${esc(i.image_url)}" alt="">` : ''}<div><b>${i.veg ? '🟢' : '🔴'} ${esc(i.name)}</b> ${i.spicy ? '🌶️' : ''}<br><small>${[i.bestseller && 'Bestseller', i.recommended && 'Recommended', i.special && 'Today’s special'].filter(Boolean).join(', ')}</small><p>${esc(i.description || '')}${i.combo ? ` Includes ${esc(i.combo)}.` : ''}</p>${i.allergens ? `<small>Allergens: ${esc(i.allergens)}</small><br>` : ''}${price(i) < +i.price ? `<s>${money(i.price)}</s> ` : ''}<b>${money(price(i))}</b></div><button class="btn" data-id="${i.id}" ${can() ? '' : 'disabled'}>Add</button></article>`).join('')}` : '';
+    return items.length ? `<h2>${esc(c.name)}</h2>${items.map(i => `<article class="card dish">${i.image_url ? `<img src="${esc(i.image_url)}" alt="" loading="lazy" decoding="async">` : ''}<div><b>${i.veg ? '🟢' : '🔴'} ${esc(i.name)}</b> ${i.spicy ? '🌶️' : ''}<br><small>${[i.bestseller && 'Bestseller', i.recommended && 'Recommended', i.special && 'Today’s special'].filter(Boolean).join(', ')}</small><p>${esc(i.description || '')}${i.combo ? ` Includes ${esc(i.combo)}.` : ''}</p>${i.allergens ? `<small>Allergens: ${esc(i.allergens)}</small><br>` : ''}${price(i) < +i.price ? `<s>${money(i.price)}</s> ` : ''}<b>${money(price(i))}</b></div><button class="btn" data-id="${i.id}" ${can() ? '' : 'disabled'}>Add</button></article>`).join('')}` : '';
   }).join('');
 }
 function drawCart() {
@@ -43,7 +43,7 @@ $('menu').onclick = e => {
 $('cart').onclick = e => { const n = e.target.dataset.n; if (n === undefined) return; if (--cart[n].qty < 1) cart.splice(n, 1); drawCart(); };
 $('place').onclick = () => run(async () => {
   if (!cart.length) return toast('Add a dish first');
-  const r = await api.guestOrder(slug, table, token, cart, $('note').value, $('gname').value, $('gphone').value);
+  const r = await api.guestOrder(slug, table, token, cart, $('note').value);
   cart = []; $('note').value = ''; drawCart(); toast(`Order ${r.order_no} sent`); track();
 });
 $('help').onclick = e => { const t = e.target.dataset.r; if (t) run(async () => { await api.guestRequest(slug, table, token, t); toast('Staff have been told'); }); };
@@ -61,10 +61,11 @@ $('track').onclick = e => {
   $('dlg').showModal();
 };
 run(async () => {
+  const tablesReq = shared ? rpc('public_tables', { p_slug: slug }).catch(() => []) : null; // loads alongside the menu
   menu = await api.menu(slug);
   if (!menu) return $('where').textContent = 'Restaurant not found.';
   document.title = menu.restaurant.name;
   brandHeader(menu.restaurant.name, menu.restaurant.logo_url);
-  if (shared) tableNames = await rpc('public_tables', { p_slug: slug }).catch(() => []);
+  if (shared) tableNames = await tablesReq;
   drawMenu(); drawCart(); gate(); setInterval(track, 10000);
 });
