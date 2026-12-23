@@ -2,28 +2,14 @@
 async function requireRole(allowed) {
   const stop = (to, why) => { if (to) location.href = to; else document.body.textContent = why; throw new Error(why); };
   if (!sb) stop(null, 'Supabase is not configured. See js/config.js.');
-  // getSession reads the stored login without a server call. Row Level Security still checks every query.
-  const { data: { session } } = await sb.auth.getSession();
-  if (!session) stop('auth.html', 'Sign in');
-  const m = await cachedRole(session.user.id);
+  const { data: { user } } = await sb.auth.getUser();
+  if (!user) stop('auth.html', 'Sign in');
+  const m = await myRole();
   if (!m) stop('onboarding.html', 'Onboarding');
   if (!allowed.includes(m.role)) stop(HOME[m.role], 'Wrong role');
   brandHeader(m.name, m.logo_url);
+  staffNav(m.role);
   return m;
-}
-// Remembers the role for this tab so each screen starts at once, then refreshes it in the background.
-async function cachedRole(uid) {
-  const key = 'dd_role_' + uid;
-  const fresh = async () => {
-    const m = await myRole();
-    try { m ? sessionStorage.setItem(key, JSON.stringify(m)) : sessionStorage.removeItem(key); } catch { /* storage blocked */ }
-    return m;
-  };
-  let saved = null;
-  try { saved = JSON.parse(sessionStorage.getItem(key)); } catch { /* ignore */ }
-  if (!saved) return fresh();
-  fresh().catch(() => {});
-  return saved;
 }
 function brandHeader(name, logo) {
   const h = document.querySelector('header .grow');
@@ -38,4 +24,14 @@ async function requirePlatformAdmin() {
   if (!user.app_metadata?.platform_admin) stop(null, 'Platform admins only');
   return user;
 }
-const signOut = async () => { await sb.auth.signOut(); try { sessionStorage.clear(); } catch {} location.href = 'auth.html'; };
+const signOut = async () => { await sb.auth.signOut(); location.href = 'auth.html'; };
+
+// Page links for the team, shown under the header on every staff screen.
+function staffNav(role) {
+  const h = document.querySelector('header');
+  if (!h || document.getElementById('nav') || role === 'kitchen') return;
+  const owner = role === 'owner', pay = owner || role === 'cashier';
+  const links = [['live-staff.html', 'Orders', 1], ['live-pos.html', 'New order', 1], ['live-bills.html', 'Bills', pay], ['live-menu.html', 'Menu', owner], ['live-qr.html', 'QR code', owner], ['live-offers.html', 'Offers', owner], ['live-team.html', 'Team and logo', owner], ['billing.html', 'Plan and billing', owner]];
+  const here = location.pathname.split('/').pop() || 'live-staff.html';
+  h.insertAdjacentHTML('afterend', `<nav id="nav" class="tabs" aria-label="Pages">${links.filter(l => l[2]).map(([href, t]) => `<a href="${href}" ${href === here ? 'aria-current="page"' : ''}>${t}</a>`).join('')}</nav>`);
+}

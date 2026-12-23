@@ -17,7 +17,7 @@ const api = {
   invite: (email, role) => rpc('invite_member', { p_email: email, p_role: role }),
   // Guests (no account)
   menu: slug => rpc('get_public_menu', { p_slug: slug }),
-  guestOrder: (slug, table, token, cart, note) => rpc('place_public_order', { p_slug: slug, p_table: table, p_token: token, p_items: lines(cart), p_note: note || null, p_key: crypto.randomUUID() }),
+  guestOrder: (slug, table, token, cart, note, name, phone) => rpc('place_public_order', { p_slug: slug, p_table: table, p_token: token, p_items: lines(cart), p_note: note || null, p_key: crypto.randomUUID(), p_name: name || null, p_phone: phone || null }),
   guestRequest: (slug, table, token, type) => rpc('create_customer_request', { p_slug: slug, p_table: table, p_token: token, p_type: type }),
   slots: (slug, date, guests) => rpc('reservation_slots', { p_slug: slug, p_date: date, p_guests: guests }),
   book: (slug, b) => rpc('request_reservation', { p_slug: slug, p_name: b.name, p_phone: b.phone, p_email: b.email || null, p_guests: b.guests, p_occasion: b.occasion || null, p_notes: b.notes || null, p_start: b.start }),

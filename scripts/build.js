@@ -25,10 +25,7 @@ let pages = 0;
 for (const f of fs.readdirSync(root)) {
   if (!f.endsWith('.html')) continue;
   if (process.env.EXCLUDE_DEMO === '1' && DEMO.includes(f)) continue;
-  // Open the database connection early on pages that use it
-  let html = fs.readFileSync(path.join(root, f), 'utf8');
-  if (url && html.includes('js/config.js')) html = html.replace('<head>', `<head>\n<link rel="preconnect" href="${url}" crossorigin>`);
-  fs.writeFileSync(path.join(out, f), html); pages++;
+  fs.copyFileSync(path.join(root, f), path.join(out, f)); pages++;
 }
 for (const d of ['css', 'js']) fs.cpSync(path.join(root, d), path.join(out, d), { recursive: true });
 fs.writeFileSync(path.join(out, 'js', 'config.js'), `// Generated at build time from environment variables. Public values only.\nconst SUPABASE_URL = ${JSON.stringify(url)};\nconst SUPABASE_ANON_KEY = ${JSON.stringify(key)};\n`);
