@@ -297,3 +297,9 @@ chk('cannot rate unpaid', q("select rate_bill(%s,5)::text",bt), 'once the bill i
 as_user(A); q("select set_order_phone(%s,'+91 91234 56789','Sai')",oid)
 cur.execute("reset role"); cur.execute("select phone,customer_name from orders where id=%s",(oid,)); chk('staff set phone', cur.fetchone(), ('9123456789','Sai'))
 as_user(B); chk('other restaurant cannot set phone', q("select set_order_phone(%s,'9123456789')",oid), 'Not allowed')
+
+# ---- 012: profile
+print('--- 012')
+as_user(A); pr=q("select restaurant_profile()::text"); chk('owner gets profile', 'Alpha' in pr and '"stats"' in pr and '"team"' in pr, True)
+as_user(C); chk('staff cannot view profile', q("select restaurant_profile()::text"), 'Only the owner')
+as_user(None); chk('guest cannot view profile', q("select restaurant_profile()::text"), 'denied')

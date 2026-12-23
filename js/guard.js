@@ -7,13 +7,16 @@ async function requireRole(allowed) {
   const m = await myRole();
   if (!m) stop('onboarding.html', 'Onboarding');
   if (!allowed.includes(m.role)) stop(HOME[m.role], 'Wrong role');
-  brandHeader(m.name, m.logo_url);
+  brandHeader(m.name, m.logo_url, m.role === 'owner' ? 'live-profile.html' : null);
   staffNav(m.role);
   return m;
 }
-function brandHeader(name, logo) {
+function brandHeader(name, logo, href) {
   const h = document.querySelector('header .grow');
-  if (h) h.innerHTML = (logo ? `<img class="logo" src="${esc(logo)}" alt="">` : '') + esc(name);
+  if (!h) return;
+  if (href) h.dataset.href = href;
+  const inner = (logo ? `<img class="logo" src="${esc(logo)}" alt="">` : '') + esc(name);
+  h.innerHTML = h.dataset.href ? `<a class="brand" href="${esc(h.dataset.href)}" title="Restaurant profile">${inner}</a>` : inner;
 }
 // Platform admins are marked on the server (app_metadata). getUser() asks the server, so a stale token cannot fake it.
 async function requirePlatformAdmin() {
@@ -31,7 +34,7 @@ function staffNav(role) {
   const h = document.querySelector('header');
   if (!h || document.getElementById('nav') || role === 'kitchen') return;
   const owner = role === 'owner', pay = owner || role === 'cashier';
-  const links = [['live-staff.html', 'Orders', 1], ['live-pos.html', 'New order', 1], ['live-bills.html', 'Bills', pay], ['live-menu.html', 'Menu', owner], ['live-qr.html', 'QR code', owner], ['live-offers.html', 'Offers', owner], ['live-team.html', 'Team and logo', owner], ['billing.html', 'Plan and billing', owner]];
+  const links = [['live-staff.html', 'Orders', 1], ['live-pos.html', 'New order', 1], ['live-bills.html', 'Bills', pay], ['live-profile.html', 'Profile', owner], ['live-menu.html', 'Menu', owner], ['live-qr.html', 'QR code', owner], ['live-offers.html', 'Offers', owner], ['live-team.html', 'Team and logo', owner], ['billing.html', 'Plan and billing', owner]];
   const here = location.pathname.split('/').pop() || 'live-staff.html';
   h.insertAdjacentHTML('afterend', `<nav id="nav" class="tabs" aria-label="Pages">${links.filter(l => l[2]).map(([href, t]) => `<a href="${href}" ${href === here ? 'aria-current="page"' : ''}>${t}</a>`).join('')}</nav>`);
 }
