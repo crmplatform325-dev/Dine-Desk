@@ -1,0 +1,7 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tables · DineDesk</title><link rel="stylesheet" href="css/styles.css"></head>
+<body class="plain"><header><b class="grow"></b><span id="who"></span><button class="btn" id="out">Sign out</button></header><main>
+<section class="card"><h2>Add a table</h2><p id="usage" class="note"></p><div class="bar"><i id="usageBar" style="width:0"></i></div>
+<form id="add" class="row"><input name="code" placeholder="Table name or number, e.g. T11" maxlength="12" required aria-label="Table name"><input name="seats" type="number" min="1" max="50" value="4" required aria-label="Seats"><button class="btn primary" id="addBtn">Add table</button></form><p id="limit" class="note" hidden>You have used all the tables in your plan. <a href="billing.html">Upgrade your plan</a> to add more.</p></section>
+<section class="card"><h2>Your tables</h2><div id="list" class="scroll"></div><p class="note">Seats is how many guests the table holds. Turn a table off to hide it from guests without losing its order history.</p></section>
+</main><div id="toast" role="status"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script><script src="js/ui.js"></script><script src="js/config.js"></script><script src="js/supabase-client.js"></script><script src="js/guard.js"></script><script src="js/live-tables.js"></script></body></html>

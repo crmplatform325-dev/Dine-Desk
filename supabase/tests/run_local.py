@@ -303,3 +303,12 @@ print('--- 012')
 as_user(A); pr=q("select restaurant_profile()::text"); chk('owner gets profile', 'Alpha' in pr and '"stats"' in pr and '"team"' in pr, True)
 as_user(C); chk('staff cannot view profile', q("select restaurant_profile()::text"), 'Only the owner')
 as_user(None); chk('guest cannot view profile', q("select restaurant_profile()::text"), 'denied')
+
+# ---- tables page
+print('--- tables')
+as_user(A); chk('plan table limit is enforced', q("insert into restaurant_tables (restaurant_id, code, seats) values (%s,'N0',6)",ra), 'plan allows')
+cur.execute("reset role"); cur.execute("update subscriptions set limit_overrides = coalesce(limit_overrides,'{}'::jsonb) || '{\"max_tables\": 99}' where restaurant_id=%s",(ra,))
+as_user(A); q("insert into restaurant_tables (restaurant_id, code, seats) values (%s,'N1',6)",ra)
+as_user(A); q("update restaurant_tables set seats=8, code='N1B' where restaurant_id=%s and code='N1'",ra); cur.execute("reset role"); cur.execute("select seats from restaurant_tables where restaurant_id=%s and code='N1B'",(ra,)); chk('owner edits table size', cur.fetchone()[0], 8)
+as_user(A); q("delete from restaurant_tables where restaurant_id=%s and code='N1B'",ra); cur.execute("reset role"); cur.execute("select count(*) from restaurant_tables where code='N1B'"); chk('owner deletes table', cur.fetchone()[0], 0)
+as_user(C); chk('staff cannot add table', q("insert into restaurant_tables (restaurant_id, code, seats) values (%s,'ZZ',2)",ra), 'row-level security')

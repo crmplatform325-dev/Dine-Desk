@@ -15,7 +15,7 @@ const save = (id, change) => run(async () => {
 $('team').onchange = e => save(e.target.dataset.id, { role: e.target.value });
 const staff = async body => {
   const { data, error } = await sb.functions.invoke('create-staff', { body });
-  if (error) { let msg = error.message; try { msg = (await error.context.json()).error || msg; } catch {} throw new Error(msg); }
+  if (error) { let msg = error.message; try { const r = error.context, j = await r.json(); msg = `${j.error || j.message || j.msg || msg} (${r.status})`; } catch {} throw new Error(msg); }
   return data;
 };
 $('team').onclick = e => {

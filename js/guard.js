@@ -33,6 +33,7 @@ const signOut = async () => { await sb.auth.signOut(); location.href = 'auth.htm
 const ICON = {
   grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
   list: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/>',
+  table: '<rect x="3" y="5" width="18" height="6" rx="1"/><path d="M6 11v8M18 11v8M10 11v4M14 11v4"/>',
   pot: '<path d="M4 11h16v2a6 6 0 0 1-6 6h-4a6 6 0 0 1-6-6zM8 11V8a4 4 0 0 1 8 0v3"/>',
   plus: '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
   card: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/>',
@@ -49,7 +50,7 @@ function buildShell(m) {
   if (!header || document.getElementById('sidebar')) return;
   const role = m.role, O = ['owner'], OC = ['owner', 'cashier'], FRONT = ['owner', 'cashier', 'waiter'];
   const groups = [
-    ['Main', [['live-dashboard.html', 'Dashboard', 'grid', FRONT], ['live-staff.html', 'Orders', 'list', FRONT], ['live-kitchen.html', 'Kitchen', 'pot', ['owner', 'kitchen']]]],
+    ['Main', [['live-dashboard.html', 'Dashboard', 'grid', FRONT], ['live-staff.html', 'Orders', 'list', FRONT], ['live-tables.html', 'Tables', 'table', O], ['live-kitchen.html', 'Kitchen', 'pot', ['owner', 'kitchen']]]],
     ['Sales & operations', [['live-pos.html', 'New order', 'plus', FRONT], ['live-bills.html', 'Bills & payments', 'card', OC], ['live-menu.html', 'Menu', 'book', O], ['live-offers.html', 'Offers', 'tag', O]]],
     ['Restaurant', [['live-profile.html', 'Profile', 'store', O], ['live-qr.html', 'QR code', 'qr', O], ['billing.html', 'Plan and billing', 'layers', O]]],
     ['People', [['live-team.html', 'Team and logo', 'users', O]]]
