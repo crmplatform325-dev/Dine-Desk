@@ -5,7 +5,7 @@ const call = async (fn, args) => { const { data, error } = await sb.rpc(fn, args
 const run = async fn => { try { await fn(); } catch (e) { toast(e.message); } };
 async function load() {
   team = await call('list_team');
-  $('team').innerHTML = `<table>${team.map(m => `<tr><td>${esc(m.name || '')}<br><small>${esc(m.email)}</small></td>${m.role === 'owner' ? '<td>Owner</td><td></td>' : `<td><select data-id="${m.id}" aria-label="Role" ${m.active ? '' : 'disabled'}>${options(m.role)}</select></td><td><button class="btn" data-id="${m.id}">${m.active ? 'Remove access' : 'Restore access'}</button></td>`}</tr>`).join('')}</table>`;
+  $('team').innerHTML = `<table>${team.map(m => `<tr><td>${esc(m.name || '')}<br><small>${esc(m.email)}</small></td>${m.role === 'owner' ? '<td>Owner</td><td></td>' : `<td><select data-id="${m.id}" aria-label="Role" ${m.active ? '' : 'disabled'}>${options(m.role)}</select></td><td><button class="btn" data-pw="${m.id}">New password</button> <button class="btn" data-id="${m.id}">${m.active ? 'Remove access' : 'Restore access'}</button></td>`}</tr>`).join('')}</table>`;
 }
 const save = (id, change) => run(async () => {
   const m = { ...team.find(x => x.id === id), ...change };
@@ -13,10 +13,22 @@ const save = (id, change) => run(async () => {
   finally { await load(); }
 });
 $('team').onchange = e => save(e.target.dataset.id, { role: e.target.value });
-$('team').onclick = e => { const b = e.target.closest('button'); if (b) save(b.dataset.id, { active: !team.find(x => x.id === b.dataset.id).active }); };
+const staff = async body => {
+  const { data, error } = await sb.functions.invoke('create-staff', { body });
+  if (error) { let msg = error.message; try { msg = (await error.context.json()).error || msg; } catch {} throw new Error(msg); }
+  return data;
+};
+$('team').onclick = e => {
+  const b = e.target.closest('button');
+  if (b?.dataset.pw) {
+    const pw = prompt('New password for this person (8+ characters)');
+    if (pw) run(async () => { await staff({ action: 'password', member_id: b.dataset.pw, password: pw }); toast('Password changed'); });
+    return;
+  }
+  if (b) save(b.dataset.id, { active: !team.find(x => x.id === b.dataset.id).active }); };
 $('add').onsubmit = e => {
   e.preventDefault();
-  run(async () => { const v = Object.fromEntries(new FormData(e.target)); await call('invite_member', { p_email: v.email, p_role: v.role }); e.target.reset(); toast('Added. They can sign in now.'); await load(); });
+  run(async () => { const v = Object.fromEntries(new FormData(e.target)); await staff({ action: 'create', ...v }); e.target.reset(); toast('Login created. Share the email and password with them.'); await load(); });
 };
 $('logo').onchange = e => run(async () => {
   const f = e.target.files[0];
