@@ -2,7 +2,7 @@
   if (!sb) return toast('Supabase is not configured. See js/config.js.');
   const { data: { user } } = await sb.auth.getUser();
   if (!user) return location.href = 'auth.html';
-  if (await myRole()) return location.href = 'live-staff.html';
+  if (await myRole()) return location.href = 'live-dashboard.html';
   $('out').onclick = async () => { await sb.auth.signOut(); location.href = 'auth.html'; };
   $('form').onsubmit = async e => {
     e.preventDefault();
@@ -17,6 +17,6 @@
       if (up.error) toast('Restaurant created, but the logo upload failed. Add it in Settings later.');
       else await sb.from('restaurants').update({ logo_url: sb.storage.from('restaurant-images').getPublicUrl(path).data.publicUrl }).eq('id', data.id);
     }
-    location.href = 'live-staff.html';
+    location.href = 'live-dashboard.html';
   };
 })();
