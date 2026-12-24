@@ -275,7 +275,7 @@ print('--- 010')
 cur.execute("reset role"); cur.execute("select qr_key from restaurants where id=%s",(ra,)); rk=cur.fetchone()[0]
 D1,D2=rk+':'+'a'*20, rk+':'+'b'*20
 as_user(None)
-chk('tables list is public', q("select public_tables(%s)::text",sl), 'T01')
+chk('tables list is public with seats', q("select public_tables(%s)::text",sl), '"seats"')
 items=json.dumps([{'menu_item_id':str(i1),'qty':1}])
 chk('guest orders with restaurant QR + chosen table', 'order_no' in q("select place_public_order(%s,'T01',%s,%s::jsonb,null,'qr10a')::jsonb",sl,D1,items), True)
 chk('same phone sees its order', q("select session_orders(%s,'T01',%s)::text",sl,D1), 'order_no')
