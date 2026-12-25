@@ -10,7 +10,7 @@ function gate() {
     const sel = tableList.find(t => t.code === table);
     $('where').innerHTML = table && !picking
       ? `<b>Table ${esc(table)}</b>${sel?.seats ? ` · seats ${sel.seats}` : ''} <button class="btn" data-change>Change table</button>`
-      : `<h2>Step 1: choose your table</h2><p class="note">Tap the table you are sitting at, then add your dishes.</p><div class="tables">${tableList.map(t => `<button type="button" class="tbl" data-t="${esc(t.code)}" aria-pressed="${t.code === table}"><b>${esc(t.code)}</b><small>${t.seats ? `${t.seats} seats` : '&nbsp;'}</small></button>`).join('')}</div>${tableList.length ? '' : '<p class="note">No tables are available right now. Please ask the staff.</p>'}`;
+      : `<h2>Step 1: choose your table</h2><p class="note">Tap the table you are sitting at, then add your dishes.</p><div class="picks">${tableList.map(t => `<button type="button" class="pick" data-t="${esc(t.code)}" aria-pressed="${t.code === table}"><b>${esc(t.code)}</b><small>${t.seats ? `${t.seats} seats` : '&nbsp;'}</small></button>`).join('')}</div>${tableList.length ? '' : '<p class="note">No tables are available right now. Please ask the staff.</p>'}`;
   } else $('where').textContent = can() ? `Table ${table}` : 'Browsing only. Scan the QR code on your table to order.';
   $('help').innerHTML = can() ? ['waiter:Call waiter', 'water:Water', 'bill:Request bill'].map(x => `<button class="btn" data-r="${x.split(':')[0]}">${x.split(':')[1]}</button>`).join('') : '';
   $('place').hidden = !(can() || shared);
