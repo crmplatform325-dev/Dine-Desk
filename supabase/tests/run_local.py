@@ -312,3 +312,14 @@ as_user(A); q("insert into restaurant_tables (restaurant_id, code, seats) values
 as_user(A); q("update restaurant_tables set seats=8, code='N1B' where restaurant_id=%s and code='N1'",ra); cur.execute("reset role"); cur.execute("select seats from restaurant_tables where restaurant_id=%s and code='N1B'",(ra,)); chk('owner edits table size', cur.fetchone()[0], 8)
 as_user(A); q("delete from restaurant_tables where restaurant_id=%s and code='N1B'",ra); cur.execute("reset role"); cur.execute("select count(*) from restaurant_tables where code='N1B'"); chk('owner deletes table', cur.fetchone()[0], 0)
 as_user(C); chk('staff cannot add table', q("insert into restaurant_tables (restaurant_id, code, seats) values (%s,'ZZ',2)",ra), 'row-level security')
+
+# ---- 014: stars + comment
+print('--- 014')
+as_user(A); q("select record_payment(%s,'cash',(select total from orders where id=%s),'p14')",oid,oid)
+as_user(None)
+chk('rate with comment', q("select rate_bill(%s,4,'  Lovely biryani  ')::text",bt), '')
+cur.execute("reset role"); cur.execute("select overall, comment from feedback where order_id=%s",(oid,)); chk('rating and trimmed comment saved', cur.fetchone(), (4,'Lovely biryani'))
+as_user(None); chk('second rating ignored', q("select rate_bill(%s,1)::text",bt), '')
+cur.execute("reset role"); cur.execute("select overall from feedback where order_id=%s",(oid,)); chk('first rating kept', cur.fetchone()[0], 4)
+as_user(None); chk('bad stars rejected', q("select rate_bill(%s,9)::text",bt), 'Bill not found')
+as_user(A); pr=q("select restaurant_profile()::text"); chk('profile shows rating and review', '"reviews"' in pr and 'Lovely biryani' in pr, True)

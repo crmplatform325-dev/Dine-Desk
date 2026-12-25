@@ -146,3 +146,6 @@ body.has-shell{display:block}
 .pick b{font-size:16px}.pick small{color:var(--mute)}
 .pick[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:#fff}.pick[aria-pressed=true] small{color:#d1fae5}
 .pulse{animation:pulse .8s 2}@keyframes pulse{50%{box-shadow:0 0 0 4px #f59e0b88}}
+
+.stars{display:flex;gap:4px;margin:6px 0}.star{font-size:38px;line-height:1;background:none;border:0;color:#d1d5db;cursor:pointer;padding:2px 4px}.star.on{color:#f59e0b}
+.bill textarea{width:100%;box-sizing:border-box;margin:6px 0}.gold{color:#f59e0b}.grey{color:#d1d5db}

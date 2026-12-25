@@ -12,14 +12,23 @@ async function load() {
     ${row('Subtotal', o.subtotal)}${row('Discount', o.discount)}${row('Tax', o.tax)}${row('Round off', o.round_off)}
     <div class="line total"><span>Total</span><span>${money(o.total)}</span></div>
     <p>${paid ? '<b>Paid</b>. Thank you!' : `<b>Due ${money(due)}</b>`}</p>
-    ${paid && !b.rated ? `<h3>How was your experience?</h3><div class="row"><button class="btn primary" data-r="5">Loved it!</button><button class="btn" data-r="3">Okay</button><button class="btn" data-r="2">Needs improvement</button></div>` : ''}
+    ${paid && !b.rated ? `<h3>How was your experience?</h3><div class="stars" role="radiogroup" aria-label="Rating">${[1, 2, 3, 4, 5].map(n => `<button type="button" class="star" data-n="${n}" role="radio" aria-checked="false" aria-label="${n} star${n > 1 ? 's' : ''}">★</button>`).join('')}</div><p id="starLabel" class="note">Tap a star to rate</p><textarea id="comment" maxlength="500" rows="3" placeholder="Add a comment (optional)"></textarea><p><button class="btn primary" id="send" disabled>Submit</button></p>` : ''}
     ${b.rated ? '<p class="note">Thanks for your feedback.</p>' : ''}`;
 }
+const LABEL = ['Poor', 'Needs improvement', 'Okay', 'Good', 'Loved it!'];
+let rating = 0;
 $('bill').onclick = async e => {
-  const n = e.target.dataset.r;
-  if (!n) return;
-  const { error } = await sb.rpc('rate_bill', { p_token: token, p_overall: +n });
-  if (error) return toast(error.message);
-  await load();
+  const st = e.target.closest('.star');
+  if (st) {
+    rating = +st.dataset.n;
+    document.querySelectorAll('.star').forEach(x => { x.classList.toggle('on', +x.dataset.n <= rating); x.setAttribute('aria-checked', +x.dataset.n === rating); });
+    $('starLabel').textContent = LABEL[rating - 1]; $('send').disabled = false;
+  }
+  if (e.target.id === 'send' && rating) {
+    e.target.disabled = true;
+    const { error } = await sb.rpc('rate_bill', { p_token: token, p_overall: rating, p_comment: $('comment').value.trim() || null });
+    if (error) { e.target.disabled = false; return toast(error.message); }
+    await load();
+  }
 };
 load();
