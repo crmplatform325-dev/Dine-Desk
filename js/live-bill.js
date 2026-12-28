@@ -3,6 +3,7 @@ const fmt = d => new Date(d).toLocaleString('en-IN', { day: '2-digit', month: '2
 async function load() {
   const { data: b, error } = await sb.rpc('get_public_bill', { p_token: token });
   if (error || !b) return $('bill').textContent = 'This bill link is not valid.';
+  const { data: canPay } = await sb.rpc('bill_can_pay', { p_token: token });
   const o = b.order, r = b.restaurant, due = Math.max(0, +o.total - +o.paid), paid = due === 0;
   document.title = `${paid ? 'Invoice' : 'Bill'} ${b.invoice_no || o.order_no} · ${r.name}`;
   const row = (k, v) => +v ? `<div class="line"><span>${k}</span><span>${money(v)}</span></div>` : '';
@@ -12,6 +13,7 @@ async function load() {
     ${row('Subtotal', o.subtotal)}${row('Discount', o.discount)}${row('Tax', o.tax)}${row('Round off', o.round_off)}
     <div class="line total"><span>Total</span><span>${money(o.total)}</span></div>
     <p>${paid ? '<b>Paid</b>. Thank you!' : `<b>Due ${money(due)}</b>`}</p>
+    ${!paid && canPay ? `<p><button class="btn primary" id="pay" style="width:100%">Pay now ${money(due)}</button></p>` : ''}
     ${paid && !b.rated ? `<h3>How was your experience?</h3><div class="stars" role="radiogroup" aria-label="Rating">${[1, 2, 3, 4, 5].map(n => `<button type="button" class="star" data-n="${n}" role="radio" aria-checked="false" aria-label="${n} star${n > 1 ? 's' : ''}">★</button>`).join('')}</div><p id="starLabel" class="note">Tap a star to rate</p><textarea id="comment" maxlength="500" rows="3" placeholder="Add a comment (optional)"></textarea><p><button class="btn primary" id="send" disabled>Submit</button></p>` : ''}
     ${b.rated ? '<p class="note">Thanks for your feedback.</p>' : ''}`;
 }
@@ -24,6 +26,12 @@ $('bill').onclick = async e => {
     document.querySelectorAll('.star').forEach(x => { x.classList.toggle('on', +x.dataset.n <= rating); x.setAttribute('aria-checked', +x.dataset.n === rating); });
     $('starLabel').textContent = LABEL[rating - 1]; $('send').disabled = false;
   }
+  if (e.target.id === 'pay') {
+    e.target.disabled = true;
+    const { data, error } = await sb.functions.invoke('create-payment-link', { body: { token } });
+    if (error || !data?.url) { e.target.disabled = false; return toast(data?.error || 'Could not start the payment. Please try again.'); }
+    location.assign(data.url);
+  }
   if (e.target.id === 'send' && rating) {
     e.target.disabled = true;
     const { error } = await sb.rpc('rate_bill', { p_token: token, p_overall: rating, p_comment: $('comment').value.trim() || null });
@@ -31,4 +39,13 @@ $('bill').onclick = async e => {
     await load();
   }
 };
-load();
+// Back from Razorpay: the webhook records the payment, which can take a few seconds.
+load().then(async () => {
+  if (new URLSearchParams(location.search).get('razorpay_payment_link_status') !== 'paid') return;
+  for (let i = 0; i < 5 && $('pay'); i++) {
+    $('pay').disabled = true; $('pay').textContent = 'Confirming your payment…';
+    await new Promise(r => setTimeout(r, 3000));
+    await load();
+  }
+  if ($('pay')) { $('pay').disabled = true; $('pay').textContent = 'Payment received, confirmation pending'; }
+});

@@ -97,7 +97,9 @@ function manage(id) {
     <div class="two">${Object.entries(LIMITS).map(([k, l]) => `<label>${l} (plan: ${esc(lim(s.limits?.[k]))})<input name="${k}" value="${esc(val(k))}" placeholder="plan default"></label>`).join('')}
     ${Object.entries(FEATURES).map(([k, l]) => `<label>${l}<select name="f_${k}">${opt([['', 'Follow plan'], ['true', 'Force on'], ['false', 'Force off']], k in fo ? String(fo[k]) : '')}</select></label>`).join('')}</div><button class="btn primary">Save exceptions</button></form>
   <form id="susForm" class="form"><h3>${x.active ? 'Suspend account' : 'Account suspended'}</h3>${x.active ? '<label>Reason<input name="reason" required minlength="3" maxlength="300"></label><button class="btn">Suspend</button><p class="note">Blocks new orders, bookings and changes. Guests see a neutral message. Data is kept.</p>' : `<p class="bad">${esc(s.suspended_reason || '')}</p><button class="btn primary">Reactivate</button>`}</form>
+  <form id="payForm" class="form" autocomplete="off"><h3>Online bill payment (optional)</h3><p class="note">Loading…</p></form>
   <p><button class="btn" id="x">Close</button></p>`;
+  payment(id);
   $('dlg').showModal(); $('x').onclick = () => $('dlg').close();
   const done = () => { $('dlg').close(); toast('Saved'); VIEWS.fill(); };
   $('subForm').onsubmit = e => { e.preventDefault(); const v = Object.fromEntries(new FormData(e.target));
@@ -109,6 +111,21 @@ function manage(id) {
   $('susForm').onsubmit = e => { e.preventDefault(); const reason = e.target.elements.reason?.value || null;
     if (x.active && !confirm(`Suspend ${x.name}? Staff and guests will be blocked immediately.`)) return;
     act(() => rpc('admin_set_restaurant_active', { p_restaurant: id, p_active: !x.active, p_reason: reason }), done); };
+}
+
+async function payment(id) {
+  const f = $('payForm');
+  let a;
+  try { a = await rpc('admin_payment_status', { p_restaurant: id }); } catch (e) { f.querySelector('.note').textContent = e.message; return; }
+  const keep = a ? 'leave blank to keep' : '';
+  f.innerHTML = `<h3>Online bill payment (optional)</h3><p class="note">Adds "Pay now" to this restaurant's bills. Money goes to the restaurant's own Razorpay account. ${a ? `Saved key: ${esc(a.key_id)}` : 'Not set up.'}</p>
+    <label><input type="checkbox" name="enabled" ${a?.enabled ? 'checked' : ''}> Allow online payment</label>
+    <div class="two"><label>Razorpay Key ID<input name="key_id" placeholder="${keep || 'rzp_test_…'}"></label><label>Key Secret<input name="key_secret" type="password" autocomplete="new-password" placeholder="${keep}"></label>
+    <label>Webhook secret<input name="webhook_secret" type="password" autocomplete="new-password" placeholder="${keep}"></label></div>
+    <p class="note" style="overflow-wrap:anywhere">Webhook URL for payment_link.paid:<br>${esc(SUPABASE_URL)}/functions/v1/bill-payment-webhook?r=${esc(id)}</p>
+    <button class="btn primary">Save payment settings</button>`;
+  f.onsubmit = e => { e.preventDefault(); const v = Object.fromEntries(new FormData(f));
+    act(() => rpc('admin_set_payment', { p_restaurant: id, p_enabled: f.elements.enabled.checked, p_key_id: v.key_id, p_key_secret: v.key_secret, p_webhook_secret: v.webhook_secret }), () => { toast('Saved'); payment(id); }); };
 }
 
 function editPlan(code) {
